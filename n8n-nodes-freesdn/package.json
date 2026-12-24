@@ -46,7 +46,7 @@
     "gulp": "^5.0.1",
     "n8n-workflow": "2.50.13",
     "prettier": "^3.9.10",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "peerDependencies": {
     "n8n-workflow": "*"
