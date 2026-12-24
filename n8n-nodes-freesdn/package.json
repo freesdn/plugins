@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-freesdn",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "n8n community nodes for FreeSDN network management platform",
   "keywords": [
     "n8n-community-node-package",
@@ -44,7 +44,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "gulp": "^5.0.1",
-    "n8n-workflow": "2.46.5",
+    "n8n-workflow": "2.50.13",
     "prettier": "^3.9.10",
     "typescript": "^7.0.2"
   },
@@ -53,12 +53,18 @@
   },
   "overrides": {
     "form-data": "^4.0.6",
-    "axios": "^1.20.0",
-    "follow-redirects": ">=1.16.2"
+    "axios": "^1.22.0",
+    "follow-redirects": ">=1.16.2",
+    "@n8n/utils": {
+      "semver": "7.8.6"
+    },
+    "sver": {
+      "semver": "6.3.2"
+    }
   },
   "packageManager": "npm@12.2.2",
   "dependencyHolds": {
-    "n8n-workflow": "Use the upstream stable channel (2.46.5 on 2026-11-11). The latest dist-tag points to the older 2.16.0 release, while beta is 2.48.0. Do not downgrade or adopt beta based only on the latest tag. Keep this exact pin: a caret also admits the beta-tagged 2.48.0 because upstream does not use a semver prerelease suffix.",
+    "n8n-workflow": "Pinned to 2.50.13 from the release-v2 line (2026-12-21, SORT E92): that line is the first on zod ^4.6.7 (GHSA-mrhx-c7xc-m3w5). n8n's stable 2.49.9 still uses n8n-workflow 2.49.7 on zod 3.25.76, and this package's own stable and latest tags point to its 3.x line, also on zod 3.25.76. Move along release-v2 with releases at least 72 hours old. Keep this exact pin: upstream does not mark betas with a semver prerelease suffix, so a caret could take one.",
     "@types/node": "Track Node 24 LTS APIs to match the public-release Docker builder and CI. Adopt a newer major only after it enters LTS and FreeSDN qualifies that migration."
   }
 }

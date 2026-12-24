@@ -279,6 +279,15 @@ export class FreeSDN implements INodeType {
         default: '',
         displayOptions: { show: { resource: ['vlan'], operation: ['create', 'update'] } },
       },
+      {
+        displayName: 'Site ID',
+        name: 'vlanSiteId',
+        type: 'string',
+        required: true,
+        default: '',
+        description: 'The ID of the site the VLAN belongs to',
+        displayOptions: { show: { resource: ['vlan'], operation: ['create'] } },
+      },
 
       {
         displayName: 'Backup Name',
@@ -290,12 +299,14 @@ export class FreeSDN implements INodeType {
         displayOptions: { show: { resource: ['backup'], operation: ['create'] } },
       },
 
-      // ── Reboot reason ─────────────────────────────────────────────────
+      // ── Reboot confirmation ───────────────────────────────────────────
       {
-        displayName: 'Reason',
-        name: 'reason',
-        type: 'string',
-        default: 'Rebooted from n8n workflow',
+        displayName: 'Confirm Reboot',
+        name: 'confirmReboot',
+        type: 'boolean',
+        required: true,
+        default: false,
+        description: 'Whether to really reboot the device. It is offline until it is back up, and so is everything connected through it.',
         displayOptions: { show: { resource: ['device'], operation: ['reboot'] } },
       },
     ],
@@ -378,13 +389,18 @@ export class FreeSDN implements INodeType {
                 { itemIndex: i },
               );
             }
-            responseData = await apiRequest.call(
-              this,
-              'GET',
-              '/network/clients',
-              {},
-              { site_id: siteId, limit: 200 },
-            );
+            // One n8n item with the list in it, as before, but with all of them: 1000 is
+            // the most that this route gives at a time.
+            const rows = await apiRequestAllItems.call(
+              this, 'GET', '/network/clients', {}, { site_id: siteId }, 'skip', 'items',
+              Infinity, 1000,
+            ) as IDataObject[];
+            // The list is sorted by when a client was last seen: one that is seen between two
+            // pages moves to the front, and another one comes a second time.
+            const clients = [...new Map(rows.map((client) => [client.id, client])).values()];
+            responseData = {
+              items: clients, total: clients.length, skip: 0, limit: clients.length,
+            };
           } else if (operation === 'getPorts') {
             // Ports are served by the network module, not the core device
             // router: /devices/{id}/ports 404s.
@@ -392,8 +408,23 @@ export class FreeSDN implements INodeType {
             responseData = await apiRequest.call(this, 'GET', `/network/devices/${id}/ports`);
           } else if (operation === 'reboot') {
             const id = this.getNodeParameter('id', i) as string;
-            const reason = this.getNodeParameter('reason', i) as string;
-            responseData = await apiRequest.call(this, 'POST', `/devices/${id}/reboot`, { reason });
+            // The API refuses a reboot without confirm=true (400), and the operator gives
+            // it here: the node never confirms on its own.
+            const confirm = this.getNodeParameter('confirmReboot', i, false) as boolean;
+            if (confirm !== true) {
+              throw new NodeOperationError(
+                this.getNode(),
+                `Device ${id} was not rebooted: turn on "Confirm Reboot" to reboot it.`,
+                { itemIndex: i },
+              );
+            }
+            responseData = await apiRequest.call(
+              this,
+              'POST',
+              `/devices/${id}/reboot`,
+              {},
+              { confirm },
+            );
           }
         } else if (resource === 'alert') {
           if (operation === 'get') {
@@ -413,7 +444,14 @@ export class FreeSDN implements INodeType {
           } else if (operation === 'create') {
             const vlanId = this.getNodeParameter('vlanId', i) as number;
             const vlanName = this.getNodeParameter('vlanName', i) as string;
-            responseData = await apiRequest.call(this, 'POST', '/network/vlans', { vlan_id: vlanId, name: vlanName });
+            // Without a site the API refuses it (422): every VLAN is found by its site.
+            const siteId = this.getNodeParameter('vlanSiteId', i) as string;
+            responseData = await apiRequest.call(
+              this,
+              'POST',
+              '/network/vlans',
+              { vlan_id: vlanId, name: vlanName, site_id: siteId },
+            );
           } else if (operation === 'update') {
             const id = this.getNodeParameter('id', i) as string;
             const vlanName = this.getNodeParameter('vlanName', i) as string;

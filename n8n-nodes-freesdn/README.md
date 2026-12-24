@@ -32,6 +32,10 @@ self-updates as the connected FreeSDN gains capabilities - no node upgrade neede
 are labelled *"(writes - stages)"*: they never auto-apply, they enter FreeSDN's staged-change
 pipeline for per-action operator sign-off.
 
+A step fails when FreeSDN says that it did not do what was asked. If the answer of the controller to
+a **VLAN: Delete** was lost, the text of the error has `(outcome_unknown)` in it: the VLAN may be gone
+from the controller, and FreeSDN kept its record. Check the controller before you delete it again.
+
 ## Install
 
 `n8n-nodes-freesdn` is not on npm yet: the name there is a placeholder

@@ -8,6 +8,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases 1.0.0 to 1.0.3 predate this file.
 
+## [2.1.0] - 2026-12-24
+
+For FreeSDN 27.01.0-beta.4. The node restarts devices and creates VLANs again,
+and a step no longer ends green when FreeSDN did not do what was asked.
+
+### Upgrading
+
+- **Device > Reboot needs "Confirm Reboot".** It is off by default, so an
+  existing reboot step fails, and says so, until you turn it on. The Reason field
+  is gone.
+- **VLAN > Create needs a "Site ID".** Fill it in on existing steps.
+- **Look at workflows that go on after a failed step.** A step that ended green
+  although FreeSDN reported a failure now ends in an error.
+
+### Changed
+
+- **A step fails when FreeSDN says that the action failed.** FreeSDN can answer
+  HTTP 200 and say in the answer that nothing was done. The reason it gives is the
+  text of the error. If the answer of the controller was lost, the text has
+  `(outcome_unknown)` in it: check the controller before you repeat the step.
+
+### Fixed
+
+- **Device > Reboot failed on every call**, because the confirmation the API asks
+  for was not sent.
+- **VLAN > Create failed on every call**, because the site was not sent.
+- **"Get Clients" lists every client of a site.** It stopped at the first 200.
+
+### Security
+
+- Dependencies are updated.
+
 ## [2.0.0] - 2026-11-11
 
 The n8n node's Get Many operations did not return what they said they would,
